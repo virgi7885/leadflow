@@ -1,0 +1,321 @@
+{
+  "name": "LeadFlow — Búsqueda y envío de leads",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "leads",
+        "options": {
+          "responseMode": "lastNode",
+          "responseData": "allEntries"
+        }
+      },
+      "id": "node_webhook",
+      "name": "Webhook — Recibir formulario",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "leadflow-webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": false },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.password }}",
+              "rightValue": "TU_PASSWORD_AQUI",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ]
+        }
+      },
+      "id": "node_check_password",
+      "name": "Verificar contraseña",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"error\": \"Contraseña incorrecta\" }",
+        "options": { "responseCode": 401 }
+      },
+      "id": "node_unauthorized",
+      "name": "Respuesta — No autorizado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [460, 500]
+    },
+    {
+      "parameters": {
+        "url": "=https://maps.googleapis.com/maps/api/place/textsearch/json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "query", "value": "={{ $json.tipo_negocio }} {{ $json.ciudad }}" },
+            { "name": "key", "value": "TU_GOOGLE_PLACES_API_KEY" },
+            { "name": "language", "value": "es" },
+            { "name": "region", "value": "es" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node_places_search",
+      "name": "Google Places — Buscar negocios",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "id": "node_split",
+      "name": "Dividir resultados",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "url": "=https://maps.googleapis.com/maps/api/place/details/json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "place_id", "value": "={{ $json.place_id }}" },
+            { "name": "fields", "value": "name,formatted_phone_number,formatted_address,website,url,address_components" },
+            { "name": "key", "value": "TU_GOOGLE_PLACES_API_KEY" },
+            { "name": "language", "value": "es" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node_place_details",
+      "name": "Google Places — Detalle de cada negocio",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "Nombre",
+              "value": "={{ $json.result.name }}",
+              "type": "string"
+            },
+            {
+              "name": "Teléfono",
+              "value": "={{ $json.result.formatted_phone_number ?? '' }}",
+              "type": "string"
+            },
+            {
+              "name": "Dirección",
+              "value": "={{ $json.result.formatted_address ?? '' }}",
+              "type": "string"
+            },
+            {
+              "name": "Web",
+              "value": "={{ $json.result.website ?? '' }}",
+              "type": "string"
+            },
+            {
+              "name": "Google Maps",
+              "value": "={{ $json.result.url ?? '' }}",
+              "type": "string"
+            },
+            {
+              "name": "Localidad",
+              "value": "={{ $('Webhook — Recibir formulario').item.json.ciudad }}",
+              "type": "string"
+            },
+            {
+              "name": "Email",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "name": "CIF",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "name": "Fecha",
+              "value": "={{ new Date().toLocaleDateString('es-ES') }}",
+              "type": "string"
+            },
+            {
+              "name": "asunto_email",
+              "value": "={{ $('Webhook — Recibir formulario').item.json.asunto }}",
+              "type": "string"
+            },
+            {
+              "name": "mensaje_email",
+              "value": "={{ $('Webhook — Recibir formulario').item.json.mensaje }}",
+              "type": "string"
+            },
+            {
+              "name": "remitente",
+              "value": "={{ $('Webhook — Recibir formulario').item.json.remitente }}",
+              "type": "string"
+            },
+            {
+              "name": "firma",
+              "value": "={{ $('Webhook — Recibir formulario').item.json.firma }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node_set_fields",
+      "name": "Mapear campos",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "TU_GOOGLE_SHEETS_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Hoja1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nombre":      "={{ $json.Nombre }}",
+            "Teléfono":    "={{ $json['Teléfono'] }}",
+            "Dirección":   "={{ $json['Dirección'] }}",
+            "Web":         "={{ $json.Web }}",
+            "Google Maps": "={{ $json['Google Maps'] }}",
+            "Localidad":   "={{ $json.Localidad }}",
+            "Email":       "={{ $json.Email }}",
+            "CIF":         "={{ $json.CIF }}",
+            "Fecha":       "={{ $json.Fecha }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "node_sheets",
+      "name": "Google Sheets — Guardar lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [1560, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENTIALS_SHEETS_ID",
+          "name": "Google Sheets — Cliente"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.Email }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEquals" }
+            }
+          ]
+        }
+      },
+      "id": "node_check_email",
+      "name": "¿Tiene email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1780, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Email }}",
+        "subject": "={{ $json.asunto_email }}",
+        "emailType": "text",
+        "message": "=Hola, {{ $json.Nombre }},\n\n{{ $json.mensaje_email }}\n\n{{ $json.firma }}",
+        "options": {
+          "senderName": "={{ $json.remitente }}"
+        }
+      },
+      "id": "node_gmail",
+      "name": "Gmail — Enviar correo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [2000, 200],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CREDENTIALS_GMAIL_ID",
+          "name": "Gmail — Cliente"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"status\": \"ok\", \"message\": \"Búsqueda completada correctamente\" }",
+        "options": { "responseCode": 200 }
+      },
+      "id": "node_response_ok",
+      "name": "Respuesta — Éxito",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [2220, 300]
+    }
+  ],
+  "connections": {
+    "Webhook — Recibir formulario": {
+      "main": [[{ "node": "Verificar contraseña", "type": "main", "index": 0 }]]
+    },
+    "Verificar contraseña": {
+      "main": [
+        [{ "node": "Google Places — Buscar negocios", "type": "main", "index": 0 }],
+        [{ "node": "Respuesta — No autorizado", "type": "main", "index": 0 }]
+      ]
+    },
+    "Google Places — Buscar negocios": {
+      "main": [[{ "node": "Dividir resultados", "type": "main", "index": 0 }]]
+    },
+    "Dividir resultados": {
+      "main": [[{ "node": "Google Places — Detalle de cada negocio", "type": "main", "index": 0 }]]
+    },
+    "Google Places — Detalle de cada negocio": {
+      "main": [[{ "node": "Mapear campos", "type": "main", "index": 0 }]]
+    },
+    "Mapear campos": {
+      "main": [[{ "node": "Google Sheets — Guardar lead", "type": "main", "index": 0 }]]
+    },
+    "Google Sheets — Guardar lead": {
+      "main": [[{ "node": "¿Tiene email?", "type": "main", "index": 0 }]]
+    },
+    "¿Tiene email?": {
+      "main": [
+        [{ "node": "Gmail — Enviar correo", "type": "main", "index": 0 }],
+        [{ "node": "Respuesta — Éxito", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gmail — Enviar correo": {
+      "main": [[{ "node": "Respuesta — Éxito", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": ""
+  },
+  "staticData": null,
+  "tags": ["leadflow", "leads", "automatizacion"],
+  "triggerCount": 1,
+  "updatedAt": "2026-03-23T00:00:00.000Z",
+  "versionId": "1"
+}

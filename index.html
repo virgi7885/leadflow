@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#030712" />
+  <title>LeadFlow | Smart Lead Generation</title>
+  
+  <!-- SEO & Icons -->
+  <meta name="description" content="Automatización inteligente para encontrar y contactar negocios locales." />
+  <link rel="manifest" href="manifest.json" />
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Background Visuals -->
+  <div class="bg-visuals"></div>
+  <div class="dot-grid"></div>
+
+  <div class="app">
+    <!-- Header -->
+    <header>
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text">Lead<span>Flow</span></div>
+      </div>
+      <button class="settings-btn" id="btn-config-toggle" onclick="switchTab('config')" title="Configuración">⚙️</button>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" id="tab-search" onclick="switchTab('search')">
+        🔍 Búsqueda
+      </button>
+      <button class="tab-btn" id="tab-config" onclick="switchTab('config')">
+        ⚙️ Ajustes
+      </button>
+    </nav>
+
+    <main>
+      <!-- Panel: Search -->
+      <div class="panel active" id="panel-search">
+        <div class="section-hero">
+          <h1 class="section-title">Encuentra tu próximo Lead</h1>
+          <p class="section-sub">Configura los parámetros para localizar negocios y comenzar la automatización.</p>
+        </div>
+
+        <!-- Business Type -->
+        <div class="card">
+          <label class="card-label"><span class="dot"></span> Tipo de negocio</label>
+          <input type="text" id="tipo_negocio" placeholder="ej: Asesorías, Clínicas, Seguros..." />
+          <div class="quick-pills" id="pills-negocio">
+            <span class="pill" onclick="selectPill(this,'tipo_negocio')">Asesorías</span>
+            <span class="pill" onclick="selectPill(this,'tipo_negocio')">Clínicas</span>
+            <span class="pill" onclick="selectPill(this,'tipo_negocio')">Seguros</span>
+            <span class="pill" onclick="selectPill(this,'tipo_negocio')">Inmobiliarias</span>
+          </div>
+        </div>
+
+        <!-- City -->
+        <div class="card">
+          <label class="card-label"><span class="dot" style="background:#818cf8;box-shadow:0 0 6px #818cf8;"></span> Ciudad o Zona</label>
+          <input type="text" id="ciudad" placeholder="Málaga, Madrid, Valencia..." />
+          <div class="quick-pills">
+            <span class="pill" onclick="selectPill(this,'ciudad')">Málaga</span>
+            <span class="pill" onclick="selectPill(this,'ciudad')">Madrid</span>
+            <span class="pill" onclick="selectPill(this,'ciudad')">Barcelona</span>
+            <span class="pill" onclick="selectPill(this,'ciudad')">Sevilla</span>
+          </div>
+        </div>
+
+        <!-- Action Button -->
+        <button class="btn-launch" id="btn-launch" onclick="lanzarBusqueda()">
+          <span>⚡ Iniciar Automatización</span>
+        </button>
+
+        <!-- Status & Progress -->
+        <div class="status-card" id="status-card">
+          <div class="status-header">
+            <div class="status-icon processing" id="status-icon">⏳</div>
+            <div>
+              <div class="status-title" id="status-title">Procesando solicitud...</div>
+              <p class="status-sub" id="status-sub">Iniciando conexión con n8n</p>
+            </div>
+          </div>
+
+          <div class="progress-container">
+            <div class="progress-bar" id="progress-fill"></div>
+          </div>
+
+          <div class="step-list">
+            <div class="step-item" id="step-1"><div class="step-circle"></div> Conectando con Google Maps</div>
+            <div class="step-item" id="step-2"><div class="step-circle"></div> Extrayendo leads locales</div>
+            <div class="step-item" id="step-3"><div class="step-circle"></div> Guardando en Base de Datos</div>
+            <div class="step-item" id="step-4"><div class="step-circle"></div> Preparando flujo de Gmail</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel: Configuration -->
+      <div class="panel" id="panel-config">
+        <div class="section-hero">
+          <h2 class="section-title">Configuración</h2>
+          <p class="section-sub">Ajustes técnicos para la integración con tus herramientas de producción.</p>
+        </div>
+
+        <div class="config-group">
+          <div class="config-group-title">Integración n8n</div>
+          <div class="card">
+            <label class="card-label"><span class="dot"></span> Webhook URL</label>
+            <input type="text" id="cfg-webhook" placeholder="https://n8n.tuservidor.com/webhook/..." />
+          </div>
+          <div class="card">
+            <label class="card-label"><span class="dot"></span> Password / Key</label>
+            <input type="password" id="cfg-password" placeholder="••••••••" />
+          </div>
+        </div>
+
+        <button class="btn-save" onclick="guardarConfig()">💾 Guardar Ajustes</button>
+        <p class="saved-badge" id="saved-badge" style="opacity:0; color:#10b981; font-size:12px; margin-top:10px; transition:0.3s; text-align:center;">✅ Cambios guardados en el navegador</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Logic -->
+  <script src="js/script.js"></script>
+</body>
+</html>
